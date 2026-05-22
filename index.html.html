@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<title>Lista della Spesa</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #f5f0e8;
+  --surface: #fffef9;
+  --surface2: #f0ebe0;
+  --border: #e0d8c8;
+  --text: #2a2520;
+  --text2: #7a7060;
+  --text3: #b0a898;
+  --green: #3a7d44;
+  --green-bg: #e8f5eb;
+  --green-border: #b8dfc0;
+  --accent: #d4622a;
+  --accent-bg: #fdf0eb;
+  --radius: 14px;
+  --radius-sm: 8px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Nunito', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  max-width: 480px;
+  margin: 0 auto;
+}
+header {
+  background: var(--surface);
+  border-bottom: 1.5px solid var(--border);
+  padding: 16px 20px 0;
+  position: sticky; top: 0; z-index: 100;
+}
+header h1 {
+  font-size: 22px; font-weight: 800;
+  color: var(--text);
+  margin-bottom: 14px;
+  display: flex; align-items: center; gap: 8px;
+}
+.tabs {
+  display: flex; gap: 0;
+}
+.tab {
+  flex: 1; background: none; border: none;
+  padding: 10px 4px; font-family: 'Nunito', sans-serif;
+  font-size: 13px; font-weight: 600; color: var(--text3);
+  cursor: pointer; border-bottom: 3px solid transparent;
+  transition: color .15s, border-color .15s;
+}
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tab:hover:not(.active) { color: var(--text2); }
+.badge {
+  display: inline-block;
+  background: var(--accent); color: #fff;
+  border-radius: 10px; font-size: 11px; font-weight: 700;
+  padding: 1px 7px; margin-left: 4px; vertical-align: middle;
+}
+.section { display: none; padding: 16px 16px 100px; }
+.section.active { display: block; }
+
+/* Category filter */
+.cat-scroll {
+  display: flex; gap: 8px; overflow-x: auto;
+  padding-bottom: 8px; margin-bottom: 14px;
+  scrollbar-width: none;
+}
+.cat-scroll::-webkit-scrollbar { display: none; }
+.cat-pill {
+  flex-shrink: 0; background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: 20px; padding: 6px 14px; font-family: 'Nunito', sans-serif;
+  font-size: 13px; font-weight: 600; color: var(--text2); cursor: pointer;
+  white-space: nowrap; transition: all .15s;
+}
+.cat-pill.active {
+  background: var(--text); color: #fff; border-color: var(--text);
+}
+
+/* Product grid */
+.prod-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+  margin-bottom: 16px;
+}
+.prod-chip {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: var(--radius); padding: 11px 13px;
+  cursor: pointer; transition: all .15s; text-align: left;
+  font-family: 'Nunito', sans-serif;
+}
+.prod-chip:hover { border-color: var(--text3); background: var(--surface2); }
+.prod-chip.in-list {
+  background: var(--green-bg); border-color: var(--green-border);
+}
+.prod-chip .emo { font-size: 22px; flex-shrink: 0; line-height: 1; }
+.prod-chip .pname { font-size: 13px; font-weight: 600; color: var(--text); flex: 1; }
+.prod-chip.in-list .pname { color: var(--green); }
+.prod-chip .tick { font-size: 14px; color: var(--text3); }
+.prod-chip.in-list .tick { color: var(--green); }
+
+/* Custom add */
+.add-row {
+  display: flex; gap: 8px; margin-bottom: 8px;
+}
+.add-row input {
+  flex: 1; padding: 11px 14px; border: 1.5px solid var(--border);
+  border-radius: var(--radius); font-family: 'Nunito', sans-serif;
+  font-size: 14px; background: var(--surface); color: var(--text);
+  outline: none;
+}
+.add-row input:focus { border-color: var(--accent); }
+.btn {
+  padding: 11px 16px; border: 1.5px solid var(--border);
+  border-radius: var(--radius); font-family: 'Nunito', sans-serif;
+  font-size: 13px; font-weight: 700; background: var(--surface);
+  color: var(--text); cursor: pointer; transition: all .15s; white-space: nowrap;
+}
+.btn:hover { background: var(--surface2); border-color: var(--text3); }
+.btn-accent {
+  background: var(--accent); color: #fff; border-color: var(--accent);
+}
+.btn-accent:hover { background: #be5525; border-color: #be5525; }
+.btn-danger {
+  background: none; color: #c0392b; border-color: #f5c6c2;
+  font-size: 12px; padding: 8px 12px;
+}
+.btn-danger:hover { background: #fdf0ef; }
+
+/* List items */
+.list-group-label {
+  font-size: 11px; font-weight: 700; color: var(--text3);
+  text-transform: uppercase; letter-spacing: .07em;
+  margin: 14px 0 6px; display: flex; align-items: center; gap: 6px;
+}
+.list-item {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: var(--radius); padding: 11px 13px; margin-bottom: 6px;
+  transition: opacity .2s;
+}
+.list-item.done { opacity: .45; }
+.list-item.done .iname { text-decoration: line-through; color: var(--text3); }
+.list-item input[type=checkbox] {
+  width: 20px; height: 20px; cursor: pointer;
+  accent-color: var(--green); flex-shrink: 0;
+}
+.iemo { font-size: 22px; flex-shrink: 0; line-height: 1; }
+.iname { flex: 1; font-size: 14px; font-weight: 600; }
+.qty-ctrl { display: flex; align-items: center; gap: 6px; }
+.qbtn {
+  width: 26px; height: 26px; border: 1.5px solid var(--border);
+  background: var(--surface2); border-radius: 6px; cursor: pointer;
+  font-size: 16px; font-weight: 700; color: var(--text2);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Nunito', sans-serif; transition: all .1s;
+}
+.qbtn:hover { background: var(--border); }
+.qnum { min-width: 22px; text-align: center; font-size: 13px; font-weight: 700; }
+.delbtn {
+  background: none; border: none; cursor: pointer;
+  color: var(--text3); font-size: 18px; padding: 2px 4px;
+  font-family: 'Nunito', sans-serif; transition: color .15s;
+}
+.delbtn:hover { color: #c0392b; }
+
+/* List footer */
+.list-footer {
+  display: flex; gap: 8px; margin-top: 16px;
+  flex-wrap: wrap; align-items: center;
+}
+.list-footer-count {
+  flex: 1; font-size: 13px; color: var(--text2); font-weight: 600;
+}
+.empty-state {
+  text-align: center; padding: 48px 20px;
+  color: var(--text3); font-size: 15px; font-weight: 600;
+}
+.empty-state .em { font-size: 48px; display: block; margin-bottom: 12px; }
+
+/* Manage */
+.manage-block { margin-bottom: 20px; }
+.manage-block label {
+  display: block; font-size: 12px; font-weight: 700;
+  color: var(--text2); text-transform: uppercase; letter-spacing: .06em;
+  margin-bottom: 8px;
+}
+.field-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.field-row input, .field-row select {
+  flex: 1; min-width: 0; padding: 10px 13px;
+  border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+  font-family: 'Nunito', sans-serif; font-size: 14px;
+  background: var(--surface); color: var(--text); outline: none;
+}
+.field-row input:focus, .field-row select:focus { border-color: var(--accent); }
+.saved-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 13px; border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm); background: var(--surface);
+  margin-bottom: 6px;
+}
+.si-emo { font-size: 20px; }
+.si-name { flex: 1; font-size: 14px; font-weight: 600; }
+.si-cat { font-size: 12px; color: var(--text3); font-weight: 600; }
+.section-divider {
+  font-size: 12px; font-weight: 700; color: var(--text3);
+  text-transform: uppercase; letter-spacing: .07em;
+  margin: 20px 0 10px; border-top: 1.5px solid var(--border);
+  padding-top: 16px;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🛒 Lista della Spesa</h1>
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('shop')">Aggiungi</button>
+    <button class="tab" onclick="showTab('list')">Lista <span class="badge" id="badge-count">0</span></button>
+    <button class="tab" onclick="showTab('manage')">Gestisci</button>
+  </div>
+</header>
+
+<div id="section-shop" class="section active">
+  <div class="cat-scroll" id="cat-bar"></div>
+  <div class="prod-grid" id="prod-grid"></div>
+  <div class="add-row">
+    <input type="text" id="custom-input" placeholder="Aggiungi prodotto al volo…" onkeydown="if(event.key==='Enter')addCustom()"/>
+    <button class="btn btn-accent" onclick="addCustom()">+ Aggiungi</button>
+  </div>
+</div>
+
+<div id="section-list" class="section">
+  <div id="list-items"></div>
+  <div class="list-footer">
+    <span class="list-footer-count" id="footer-count">0 prodotti</span>
+    <button class="btn btn-danger" onclick="clearDone()">✕ Rimuovi completati</button>
+    <button class="btn btn-danger" onclick="clearAll()">🗑 Svuota tutto</button>
+  </div>
+</div>
+
+<div id="section-manage" class="section">
+  <div class="manage-block">
+    <label>Aggiungi prodotto salvato</label>
+    <div class="field-row" style="margin-bottom:8px">
+      <input type="text" id="new-prod-name" placeholder="Nome prodotto"/>
+      <select id="new-prod-cat"></select>
+    </div>
+    <button class="btn btn-accent" onclick="addSavedProduct()" style="width:100%">+ Salva prodotto</button>
+  </div>
+  <div class="manage-block">
+    <label>Aggiungi categoria</label>
+    <div class="field-row" style="margin-bottom:8px">
+      <input type="text" id="new-cat-name" placeholder="Nome categoria"/>
+      <input type="text" id="new-cat-emoji" placeholder="🍕" style="flex:0 0 70px;text-align:center;font-size:20px"/>
+    </div>
+    <button class="btn" onclick="addCategory()" style="width:100%">+ Aggiungi categoria</button>
+  </div>
+  <div class="section-divider">Prodotti salvati</div>
+  <div id="saved-list"></div>
+</div>
+
+<script>
+const CAT_EMOJI = {
+  'Frutta e verdura':'🥦','Latticini':'🧀','Carne e pesce':'🥩',
+  'Pane e pasta':'🍞','Bevande':'🥤','Surgelati':'🧊',
+  'Igiene e pulizia':'🧴','Altro':'🛒'
+};
+const PROD_EMOJI = {
+  'Latte':'🥛','Yogurt':'🫙','Burro':'🧈','Parmigiano':'🧀','Mozzarella':'🧀','Uova':'🥚',
+  'Pomodori':'🍅','Insalata':'🥗','Zucchine':'🥒','Carote':'🥕','Cipolle':'🧅','Patate':'🥔',
+  'Mele':'🍎','Banane':'🍌','Arance':'🍊','Limoni':'🍋','Fragole':'🍓','Uva':'🍇',
+  'Pasta':'🍝','Riso':'🍚','Pane':'🍞','Farina':'🌾','Grissini':'🥖','Biscotti':'🍪',
+  'Pollo':'🍗','Manzo':'🥩','Prosciutto':'🍖','Tonno':'🐟','Salmone':'🐠','Cozze':'🦪',
+  'Acqua':'💧','Succo':'🧃','Caffè':'☕','Vino':'🍷','Birra':'🍺','Latte di soia':'🥛',
+  'Pizza surgelata':'🍕','Verdure surgelate':'🧊','Gelato':'🍨',
+  'Detersivo':'🫧','Sapone':'🧼','Carta igienica':'🧻','Shampoo':'🧴','Dentifricio':'🪥',
+  'Sale':'🧂','Olio':'🫒','Zucchero':'🍬','Pelati':'🥫','Brodo':'🍲','Aceto':'🫙',
+};
+const DEF_CATS = [
+  {name:'Frutta e verdura',emoji:'🥦'},{name:'Latticini',emoji:'🧀'},
+  {name:'Carne e pesce',emoji:'🥩'},{name:'Pane e pasta',emoji:'🍞'},
+  {name:'Bevande',emoji:'🥤'},{name:'Surgelati',emoji:'🧊'},
+  {name:'Igiene e pulizia',emoji:'🧴'},{name:'Altro',emoji:'🛒'}
+];
+const DEF_PRODS = [
+  {name:'Latte',cat:'Latticini'},{name:'Yogurt',cat:'Latticini'},{name:'Burro',cat:'Latticini'},
+  {name:'Parmigiano',cat:'Latticini'},{name:'Mozzarella',cat:'Latticini'},{name:'Uova',cat:'Latticini'},
+  {name:'Pomodori',cat:'Frutta e verdura'},{name:'Insalata',cat:'Frutta e verdura'},
+  {name:'Zucchine',cat:'Frutta e verdura'},{name:'Carote',cat:'Frutta e verdura'},
+  {name:'Cipolle',cat:'Frutta e verdura'},{name:'Patate',cat:'Frutta e verdura'},
+  {name:'Mele',cat:'Frutta e verdura'},{name:'Banane',cat:'Frutta e verdura'},{name:'Arance',cat:'Frutta e verdura'},
+  {name:'Pasta',cat:'Pane e pasta'},{name:'Riso',cat:'Pane e pasta'},{name:'Pane',cat:'Pane e pasta'},
+  {name:'Farina',cat:'Pane e pasta'},{name:'Grissini',cat:'Pane e pasta'},
+  {name:'Pollo',cat:'Carne e pesce'},{name:'Manzo',cat:'Carne e pesce'},{name:'Prosciutto',cat:'Carne e pesce'},
+  {name:'Tonno',cat:'Carne e pesce'},{name:'Salmone',cat:'Carne e pesce'},
+  {name:'Acqua',cat:'Bevande'},{name:'Succo',cat:'Bevande'},{name:'Caffè',cat:'Bevande'},
+  {name:'Vino',cat:'Bevande'},{name:'Birra',cat:'Bevande'},
+  {name:'Pizza surgelata',cat:'Surgelati'},{name:'Verdure surgelate',cat:'Surgelati'},{name:'Gelato',cat:'Surgelati'},
+  {name:'Detersivo',cat:'Igiene e pulizia'},{name:'Sapone',cat:'Igiene e pulizia'},
+  {name:'Carta igienica',cat:'Igiene e pulizia'},{name:'Shampoo',cat:'Igiene e pulizia'},{name:'Dentifricio',cat:'Igiene e pulizia'},
+  {name:'Sale',cat:'Altro'},{name:'Olio',cat:'Altro'},{name:'Zucchero',cat:'Altro'},
+  {name:'Pelati',cat:'Altro'},{name:'Brodo',cat:'Altro'},{name:'Aceto',cat:'Altro'},
+];
+
+function load(key, def) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; } catch(e) { return def; }
+}
+function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch(e) {} }
+
+let cats = load('spesa-cats', DEF_CATS);
+let products = load('spesa-prods', DEF_PRODS);
+let listItems = load('spesa-list', []);
+let activeCat = 'Tutti';
+
+function catEmoji(cat) {
+  const found = cats.find(c => c.name === cat);
+  return found ? found.emoji : (CAT_EMOJI[cat] || '🛒');
+}
+function prodEmoji(name) { return PROD_EMOJI[name] || '🛍️'; }
+function isInList(name) { return listItems.some(i => i.name === name); }
+function getItem(name) { return listItems.find(i => i.name === name); }
+
+function renderCatBar() {
+  const bar = document.getElementById('cat-bar');
+  const all = [{name:'Tutti',emoji:'🗂️'}, ...cats];
+  bar.innerHTML = all.map(c =>
+    `<button class="cat-pill${activeCat===c.name?' active':''}" onclick="setCat('${c.name.replace(/'/g,"\\'")}')">
+      ${c.emoji} ${c.name}
+    </button>`
+  ).join('');
+}
+
+function renderGrid() {
+  const grid = document.getElementById('prod-grid');
+  let prods = activeCat === 'Tutti' ? products : products.filter(p => p.cat === activeCat);
+  if (!prods.length) {
+    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:24px;color:var(--text3);font-size:14px">Nessun prodotto in questa categoria.</div>`;
+    return;
+  }
+  grid.innerHTML = prods.map(p => {
+    const inList = isInList(p.name);
+    return `<button class="prod-chip${inList?' in-list':''}" onclick="toggleProd('${p.name.replace(/'/g,"\\'")}','${p.cat.replace(/'/g,"\\'")}')">
+      <span class="emo">${prodEmoji(p.name)}</span>
+      <span class="pname">${p.name}</span>
+      <span class="tick">${inList?'✓':'+'}</span>
+    </button>`;
+  }).join('');
+}
+
+function renderList() {
+  const el = document.getElementById('list-items');
+  const n = listItems.length;
+  document.getElementById('badge-count').textContent = n;
+  document.getElementById('footer-count').textContent = n + ' prodott' + (n===1?'o':'i');
+  if (!n) {
+    el.innerHTML = `<div class="empty-state"><span class="em">🧺</span>Lista vuota.<br>Aggiungi prodotti dalla scheda Aggiungi.</div>`;
+    return;
+  }
+  const groups = {};
+  listItems.forEach(i => { const c = i.cat||'Altro'; if(!groups[c]) groups[c]=[]; groups[c].push(i); });
+  el.innerHTML = Object.entries(groups).map(([cat, items]) =>
+    `<div class="list-group-label">${catEmoji(cat)} ${cat}</div>` +
+    items.map(i => `
+      <div class="list-item${i.done?' done':''}">
+        <input type="checkbox" ${i.done?'checked':''} onchange="toggleDone('${i.name.replace(/'/g,"\\'")}')"/>
+        <span class="iemo">${prodEmoji(i.name)}</span>
+        <span class="iname">${i.name}</span>
+        <div class="qty-ctrl">
+          <button class="qbtn" onclick="chQty('${i.name.replace(/'/g,"\\'")}', -1)">−</button>
+          <span class="qnum">${i.qty||1}</span>
+          <button class="qbtn" onclick="chQty('${i.name.replace(/'/g,"\\'")}', 1)">+</button>
+        </div>
+        <button class="delbtn" onclick="removeItem('${i.name.replace(/'/g,"\\'")}')">✕</button>
+      </div>`
+    ).join('')
+  ).join('');
+}
+
+function renderManage() {
+  const sel = document.getElementById('new-prod-cat');
+  sel.innerHTML = '<option value="">Categoria…</option>' + cats.map(c => `<option value="${c.name}">${c.emoji} ${c.name}</option>`).join('');
+  const sl = document.getElementById('saved-list');
+  if (!products.length) { sl.innerHTML = '<p style="font-size:13px;color:var(--text3)">Nessun prodotto salvato.</p>'; return; }
+  sl.innerHTML = products.map((p,i) => `
+    <div class="saved-item">
+      <span class="si-emo">${prodEmoji(p.name)}</span>
+      <span class="si-name">${p.name}</span>
+      <span class="si-cat">${catEmoji(p.cat)} ${p.cat}</span>
+      <button class="delbtn" onclick="deleteProd(${i})">✕</button>
+    </div>`).join('');
+}
+
+function renderAll() { renderCatBar(); renderGrid(); renderList(); renderManage(); }
+
+function showTab(t) {
+  document.querySelectorAll('.tab').forEach((b,i) => b.classList.toggle('active', ['shop','list','manage'][i]===t));
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('section-'+t).classList.add('active');
+}
+
+function setCat(c) { activeCat = c; renderCatBar(); renderGrid(); }
+
+function toggleProd(name, cat) {
+  if (isInList(name)) { listItems = listItems.filter(i => i.name !== name); }
+  else { listItems.push({name, cat, qty:1, done:false}); }
+  save('spesa-list', listItems);
+  renderGrid(); renderList();
+}
+
+function toggleDone(name) {
+  const item = getItem(name); if (!item) return;
+  item.done = !item.done;
+  save('spesa-list', listItems);
+  renderList();
+}
+
+function chQty(name, d) {
+  const item = getItem(name); if (!item) return;
+  item.qty = Math.max(1, (item.qty||1)+d);
+  save('spesa-list', listItems);
+  renderList();
+}
+
+function removeItem(name) {
+  listItems = listItems.filter(i => i.name !== name);
+  save('spesa-list', listItems);
+  renderGrid(); renderList();
+}
+
+function clearDone() {
+  listItems = listItems.filter(i => !i.done);
+  save('spesa-list', listItems);
+  renderGrid(); renderList();
+}
+
+function clearAll() {
+  if (!confirm('Svuotare tutta la lista?')) return;
+  listItems = [];
+  save('spesa-list', listItems);
+  renderGrid(); renderList();
+}
+
+function addCustom() {
+  const inp = document.getElementById('custom-input');
+  const name = inp.value.trim(); if (!name) return;
+  if (!isInList(name)) listItems.push({name, cat:'Altro', qty:1, done:false});
+  save('spesa-list', listItems);
+  inp.value = '';
+  renderList(); renderGrid();
+}
+
+function addSavedProduct() {
+  const name = document.getElementById('new-prod-name').value.trim();
+  const cat = document.getElementById('new-prod-cat').value;
+  if (!name || !cat) { alert('Inserisci nome e categoria.'); return; }
+  if (!products.find(p => p.name === name)) { products.push({name, cat}); save('spesa-prods', products); }
+  document.getElementById('new-prod-name').value = '';
+  renderManage(); renderGrid();
+}
+
+function deleteProd(i) {
+  if (!confirm('Rimuovere "' + products[i].name + '" dai prodotti salvati?')) return;
+  products.splice(i, 1);
+  save('spesa-prods', products);
+  renderManage(); renderGrid();
+}
+
+function addCategory() {
+  const name = document.getElementById('new-cat-name').value.trim();
+  const emoji = document.getElementById('new-cat-emoji').value.trim() || '📦';
+  if (!name) return;
+  if (!cats.find(c => c.name === name)) { cats.push({name, emoji}); save('spesa-cats', cats); }
+  document.getElementById('new-cat-name').value = '';
+  document.getElementById('new-cat-emoji').value = '';
+  renderManage(); renderCatBar();
+}
+
+renderAll();
+</script>
+</body>
+</html>
